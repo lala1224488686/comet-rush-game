@@ -6,6 +6,7 @@
    Deterministic: all gameplay randomness comes from a seeded
    mulberry32 RNG (?seed=N). ?demo=1 runs an autopilot that plays
    the game by itself — handy for recordings and screenshots.
+   ?startwave=N starts at wave N (default 1) — for recordings only.
    ?shot=title|play|over presets a scene for stills. */
 'use strict';
 
@@ -18,6 +19,8 @@
   var seed = parseInt(params.get('seed') || '7', 10) || 7;
   var demoMode = params.get('demo') === '1';
   var shotMode = params.get('shot') || '';
+  // start wave for recordings (?startwave=N); normal play always starts at 1
+  var startWaveN = Math.max(1, Math.min(10, parseInt(params.get('startwave') || '1', 10) || 1));
 
   /* ---------- seeded RNG: the only source of randomness ---------- */
   function mulberry32(a) {
@@ -130,13 +133,14 @@
   }
 
   function startGame() {
-    score = 0; wave = 1; lives = 3; bombs = 2;
+    score = 0; wave = startWaveN; lives = 3; bombs = 2;
     combo = 0; comboTimer = 0; comboBest = 0;
     kills = 0; shotsFired = 0; shotsHit = 0;
     weapon = 'single'; weaponTimer = 0; shield = false; invuln = 0;
+    nextLifeAt = 20000;
     bullets = []; meteors = []; particles = []; powerups = []; popups = [];
     player.x = W / 2; player.alive = true;
-    startWave(1);
+    startWave(startWaveN);
     state = 'playing';
     sfx.wave();
   }
@@ -447,13 +451,17 @@
     if (m.big) {
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('x3', 0, 1);
+      ctx.fillText('+150', 0, 1);
     }
     ctx.restore();
   }
 
   function drawHUD() {
     ctx.save();
+    // subtle rounded backing bar so HUD text stays readable over meteors
+    ctx.fillStyle = 'rgba(5,6,15,0.35)';
+    rr(8, 6, W - 16, 100, 10);
+    ctx.fill();
     ctx.textBaseline = 'top';
     ctx.font = 'bold 20px "Segoe UI", sans-serif';
     ctx.fillStyle = '#eaf2ff';
@@ -563,7 +571,9 @@
 
   function render() {
     ctx.save();
-    if (shake > 0) ctx.translate(rand(-shake, shake) * 0.5, rand(-shake, shake) * 0.5);
+    // non-RNG jitter: render runs on rAF, so seeded rand() here would
+    // corrupt the deterministic ?seed=N gameplay stream
+    if (shake > 0) ctx.translate(Math.sin(time * 73) * shake * 0.5, Math.cos(time * 97) * shake * 0.5);
     var bg = ctx.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, '#070a1a'); bg.addColorStop(0.6, '#0b1030'); bg.addColorStop(1, '#160a2e');
     ctx.fillStyle = bg;
