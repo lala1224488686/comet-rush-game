@@ -23,7 +23,9 @@ const src = join(BOT_DIR, 'POST.json');
 // a placeholder POST.json must never reach the gate as if it were real.
 const raw = readFileSync(src, 'utf8');
 const post = JSON.parse(raw) as { url?: unknown };
-if (typeof post.url !== 'string' || !/^https:\/\/(x\.com|twitter\.com)\/[^/?#]+\/status\/\d+/.test(post.url)) {
+if (typeof post.url !== 'string' ||
+    /REPLACE/i.test(post.url) ||
+    !/^https:\/\/(x\.com|twitter\.com)\/[^/?#]+\/status\/[1-9][0-9]*([?#]|$)/.test(post.url)) {
   console.error('POST.json does not name a real X post yet: ' + JSON.stringify(post.url));
   process.exit(1);
 }
